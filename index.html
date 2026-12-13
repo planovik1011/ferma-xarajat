@@ -552,7 +552,7 @@ function vDay(){
  <div class="card"><h3>Oziqalar va narxlari</h3><div class="mut" style="margin-bottom:6px">Narxni o'zgartirsangiz, keyingi kunlar yangi narxda hisoblanadi, oldingilari o'zgarmaydi. Beda donada, qolganlari kg da.</div>
   ${feedList().map(f=>`<div class="k"><span>${esc(f.n)}</span><span class="row" style="flex:0 0 auto"><b>${f0(f.price)} so'm/${f.unit==='dona'?'dona':'kg'}</b><button class="btn sm s" style="flex:0 0 auto;margin-left:6px" onclick="editPrice('${f.id}')">✏️</button></span></div>`).join('')}
   <div class="row" style="margin-top:10px"><button class="btn s" onclick="newFeed()">+ Yangi oziqa qo'shish</button></div></div>
- <div class="card"><h3>📥 Excel orqali yuklash</h3><div class="mut">Eski yozuvlaringiz Excelda bo'lsa, shablonni to'ldirib, hammasini bir martada yuklang.</div><div class="row" style="margin-top:8px"><button class="btn s sm" onclick="downloadTemplate()">📄 Shablon</button><button class="btn s sm" onclick="$('impx').click()">📥 Excel yuklash</button></div><input type="file" id="impx" accept=".xlsx" style="display:none" onchange="importXlsx(this)"></div>`}
+ <div class="card"><h3>📥 Excel orqali yuklash</h3><div class="mut">Eski yozuvlaringiz Excelda bo'lsa, shablonni to'ldirib, hammasini bir martada yuklang.</div><div class="row" style="margin-top:8px"><button class="btn s sm" onclick="downloadTemplate()">📄 Shablon</button><button class="btn s sm" onclick="$('impx').click()">📥 Excel yuklash</button></div><input type="file" id="impx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="importXlsx(this)"></div>`}
 function editPrice(id){const f=feedBy(id);openForm(f.n,[{k:'u',l:"Hisob birligi",t:'select',o:[['kg','kg (tarozida)'],['dona','dona (press, tyuk)']],v:f.unit},{k:'p',l:"Narxi, so'm (1 kg yoki 1 dona uchun)",t:'number',v:f.price}],o=>{S.feeds[id]=o.p;S.feedCfg=S.feedCfg||{};S.feedCfg[id]=Object.assign(S.feedCfg[id]||{},{unit:o.u})})}
 
 function editSet(k,l){openForm(l,[{k:'v',l:'Qiymat',t:'number',v:S.set[k]}],o=>{S.set[k]=o.v})}
@@ -821,7 +821,18 @@ function downloadTemplate(){try{NOTR=true;const sh=tplSheets(),dv=[null,[{s:'A2:
  const z=packXLSX(sh,dv);NOTR=false;saveBlob(new Blob([z],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'qoy-ferma-shablon.xlsx')}catch(e){NOTR=false;alert('Shablon yaratishda xatolik: '+e.message)}}
 
 /* ===== Excel (.xlsx) o'qish va yuklash ===== */
-async function inflateRaw(u8){const r=new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')));return new Uint8Array(await r.arrayBuffer())}
+function inflateJS(d){let p=0,b=0,n=0,o=new Uint8Array(Math.max(65536,d.length*5)),l=0;
+ const bits=k=>{while(n<k){b|=d[p++]<<n;n+=8}const v=b&((1<<k)-1);b>>>=k;n-=k;return v},grow=k=>{if(l+k>o.length){const x=new Uint8Array(Math.max(o.length*2,l+k));x.set(o);o=x}};
+ const mk=(len,m)=>{const c=new Uint16Array(16),s=new Uint16Array(m),f=new Uint16Array(17);for(let i=0;i<m;i++)c[len[i]]++;c[0]=0;for(let i=1;i<16;i++)f[i+1]=f[i]+c[i];for(let i=0;i<m;i++)if(len[i])s[f[len[i]]++]=i;return{c,s}};
+ const dec=h=>{let code=0,first=0,idx=0;for(let len=1;len<16;len++){code|=bits(1);const c=h.c[len];if(code-c<first)return h.s[idx+(code-first)];idx+=c;first+=c;first<<=1;code<<=1}throw new Error('inflate')};
+ const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+ for(let last=0;!last;){last=bits(1);const t=bits(2);
+  if(t===0){b=0;n=0;const len=d[p]|d[p+1]<<8;p+=4;grow(len);o.set(d.subarray(p,p+len),l);l+=len;p+=len}
+  else{let lh,dh;if(t===1){const a=new Uint8Array(288);a.fill(8,0,144);a.fill(9,144,256);a.fill(7,256,280);a.fill(8,280);lh=mk(a,288);dh=mk(new Uint8Array(30).fill(5),30)}
+   else{const hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4,ord=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],lens=new Uint8Array(19);for(let i=0;i<hc;i++)lens[ord[i]]=bits(3);const ch=mk(lens,19),a=new Uint8Array(hl+hd);let i=0;while(i<hl+hd){const s=dec(ch);if(s<16)a[i++]=s;else{let rep,v=0;if(s===16){v=a[i-1];rep=3+bits(2)}else if(s===17)rep=3+bits(3);else rep=11+bits(7);while(rep--)a[i++]=v}}lh=mk(a.subarray(0,hl),hl);dh=mk(a.subarray(hl),hd)}
+   for(;;){let s=dec(lh);if(s<256){grow(1);o[l++]=s}else if(s===256)break;else{s-=257;const ln=LB[s]+bits(LE[s]),ds=dec(dh),di=DB[ds]+bits(DE[ds]);grow(ln);for(let k=0;k<ln;k++){o[l]=o[l-di];l++}}}}}
+ return o.slice(0,l)}
+async function inflateRaw(u8){if(typeof DecompressionStream!=='undefined'){try{const r=new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')));return new Uint8Array(await r.arrayBuffer())}catch(e){}}return inflateJS(u8)}
 async function unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={},td=new TextDecoder();
  for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true),name=td.decode(u.subarray(p+46,p+46+nl));
@@ -845,7 +856,7 @@ function matchFeed(name,price){const s=nz(name);if(!s)return '';const f=FMATCH.f
 function matchXType(v){const s=nz(v);if(/sotib/.test(s))return 'sotib';if(/beda|xashak|pichan/.test(s))return 'xashak';if(/yem/.test(s))return 'yem';if(/veter|dori|emlash/.test(s))return 'vet';if(/ishchi|oylik|cho.?pon/.test(s))return 'ishchi';if(/transp/.test(s))return 'transp';if(/kommun/.test(s))return 'kom';if(/junqirq|^jun/.test(s))return 'jun';if(/tuyoq/.test(s))return 'tuyoq';if(/yaylov/.test(s))return 'yaylov';return 'boshqa'}
 function matchDType(v){const s=nz(v);if(/qozi/.test(s))return 'qozi';if(/qoy/.test(s))return 'qoy';if(/jun/.test(s))return 'jun';return 'boshqa'}
 async function importXlsx(inp){const f=inp.files[0];inp.value='';if(!f)return;const backup=JSON.stringify(S);
- try{if(typeof DecompressionStream==='undefined')throw new Error("Bu telefon Excel faylini o'qiy olmaydi. Safari/Chrome ni yangilang");
+ try{
   const sh=await readXlsx(await f.arrayBuffer());const get=k=>{for(const n of Object.keys(sh)){const z=nz(n);if((k==='podi'&&z==='podi')||(k==='kunlik'&&z.includes('kunlik'))||(k==='xarajat'&&z==='xarajat')||(k==='sotuv'&&z==='sotuv'))return sh[n]}return null};
   const cnt={g:0,k:0,kr:0,x:0,s:0,skip:0};
   const getG=(zot,toifa)=>{const b=matchBreed(zot),c=matchCat(toifa);if(!c)return null;let g=S.groups.find(x=>x.breed===b&&x.cat===c);if(!g){g={id:uid(),name:breedOf(b).n.replace(/&#39;/g,"'")+' · '+CATS[c].n,breed:b,cat:c,count:0,since:'',buy:0,stage:'bosh',twins:false,weight:0,past:false};S.groups.push(g)}return g};
