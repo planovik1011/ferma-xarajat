@@ -1,0 +1,9 @@
+{
+  "on": false,
+  "title": { "uz": "Ferma nomi: nima sotiladi", "ru": "Название фермы: что продаётся" },
+  "text": { "uz": "Qisqa matn: zot, narx, manzil", "ru": "Короткий текст: порода, цена, адрес" },
+  "media": "reklama.mp4",
+  "phone": "+998 90 000 00 00",
+  "url": "https://t.me/sizning_kanal",
+  "every": 1
+}
