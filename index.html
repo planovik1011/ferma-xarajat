@@ -308,7 +308,7 @@ function vHome(){
  <div class="card"><h3>Zaxira nusxa</h3><div class="row"><button class="btn s sm" onclick="exportJSON()">⬇️ Saqlab olish</button><button class="btn s sm" onclick="$('imp').click()">⬆️ Qaytarish</button></div>
   <input type="file" id="imp" accept=".json" style="display:none" onchange="importJSON(this)"><div class="mut" style="margin-top:6px">Ma'lumotlar shu telefonda saqlanadi. Telefon almashtirsangiz yoki brauzer ma'lumotini tozalasangiz yo'qolishi mumkin, shuning uchun vaqti-vaqti bilan nusxa oling.</div>
   <div class="tip" style="margin-top:8px">Telefon almashtirsangiz: eski telefonda «Saqlab olish» tugmasini bosib, faylni Telegram yoki AirDrop orqali yangi telefonga yuboring. Yangi telefonda ilovani oching va «Qaytarish» bilan shu faylni tanlang. Rasmlar ham o'tadi.</div>
-  <div style="margin-top:8px"><button class="btn s sm" onclick="renameFarm()">✏️ Ferma nomi</button></div></div>`;
+  <div style="margin-top:8px"><button class="btn s sm" onclick="renameFarm()">✏️ Ferma nomi</button> <button class="btn s sm" onclick="langMenu()">🌐 Til / Язык</button></div></div>`;
 }
 function evRow(e){const t=today(),d=diffDays(e.date,t);const lab=d<0?`<span class="neg">${-d} kun o'tdi</span>`:d===0?'<span class="pos">Bugun</span>':d===1?'Ertaga':fdate(e.date);
  return `<div class="ev ${e.done?'done':''}"><input type="checkbox" style="width:20px;height:20px;flex:0 0 auto" ${e.done?'checked':''} onchange="toggleEv('${e.id}')"><div class="d">${lab}</div><div class="t">${esc(e.title)}${e.rep?` <span class="tag">har ${e.rep} kun</span>`:''}</div><button class="btn sm r" style="flex:0 0 auto" onclick="delEv('${e.id}')">✕</button></div>`}
