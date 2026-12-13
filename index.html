@@ -668,7 +668,20 @@ function editSales(){const s=S.set;openForm("Sotuv va qo'zilash",[
  {k:'woolPrice',l:"Jun narxi (so'm/kg)",t:'number',v:s.woolPrice}],o=>{Object.keys(o).forEach(k=>S.set[k]=o[k])})}
 
 /* ===== MA'LUMOT ===== */
-let ISUB='breed';
+let ISUB='help';
+/* ===== OVOZ ===== */
+function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[],want={uz:['uz','tr'],ru:['ru'],kk:['kk','ru'],tg:['tg','ru'],ky:['ky','ru']}[LANG]||['ru'];for(const l of want){const v=vs.find(x=>(x.lang||'').toLowerCase().replace('_','-').startsWith(l));if(v)return v}return null}
+function say(btn){if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){alert("Bu brauzer ovozli o'qishni qo'llamaydi");return}
+ const ss=speechSynthesis;if(ss.speaking){ss.cancel();if(btn.dataset.on){btn.dataset.on='';btn.textContent='🔊';return}}
+ document.querySelectorAll('[data-on]').forEach(b=>{b.dataset.on='';b.textContent='🔊'});
+ const n=btn.closest('details')||btn.closest('.card');if(!n)return;const c=n.cloneNode(true);c.querySelectorAll('button').forEach(x=>x.remove());
+ const txt=(c.textContent||'').replace(/\s+/g,' ').trim();if(!txt)return;
+ const v=pickVoice();if(!v&&!ss.getVoices().length){/* iOS ba'zan ovozlarni kech yuklaydi */}
+ const parts=txt.match(/[^.!?]+[.!?]*/g)||[txt],q=[];let cur='';parts.forEach(p=>{if((cur+p).length>200){if(cur)q.push(cur);cur=p}else cur+=p});if(cur)q.push(cur);
+ btn.dataset.on='1';btn.textContent='⏹';
+ q.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t.trim());if(v){u.voice=v;u.lang=v.lang}else u.lang={uz:'uz-UZ',ru:'ru-RU',kk:'kk-KZ',tg:'tg-TJ',ky:'ky-KG'}[LANG]||'ru-RU';u.rate=.95;if(i===q.length-1){u.onend=u.onerror=()=>{btn.dataset.on='';btn.textContent='🔊'}}ss.speak(u)})}
+if('speechSynthesis' in window)try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+
 
 /* ===== ZOTDOR FERMALAR / MANZILLAR ===== */
 const SRC=[
@@ -696,17 +709,18 @@ function editBreed(id){S.breeds=S.breeds||[];const b=id?S.breeds.find(x=>x.id===
  id?`<div style="margin-top:8px"><button class="btn r w" onclick="delBreed('${id}')">O'chirish</button></div>`:'')}
 function delBreed(id){if(!confirm("O'chirishni tasdiqlaysizmi?"))return;S.breeds=S.breeds.filter(b=>b.id!==id);S.groups.forEach(g=>{if(g.breed===id)g.breed='boshqa'});save();closeSheet();render()}
 function vInfo(){
- const subs=[['breed','Zotlar'],['dis',"Kasalliklar"],['tips','Maslahatlar'],['norm',"Me'yorlar"],['farms','Manzillar']];
+ const subs=[['help','Qanday ishlaydi'],['breed','Zotlar'],['dis',"Kasalliklar"],['tips','Maslahatlar'],['norm',"Me'yorlar"],['farms','Manzillar']];
  let b='';
- if(ISUB==='breed')b=`<div class="card"><button class="btn w" onclick="editBreed()">+ Yangi zot qo'shish</button></div>`+allBreeds().map(x=>`<div class="card"><h3>${x.n}</h3><div class="mut">${x.t}</div><div class="k"><span>Vazni</span><b style="max-width:62%">${x.w}</b></div><div class="k"><span>Qo'zilash (taxminan)</span><b>${x.lp}%</b></div>${x.note?`<p style="font-size:13px;line-height:1.5;margin:6px 0 0">${x.note}</p>`:''}${x.custom?`<div style="margin-top:8px"><button class="btn s sm" onclick="editBreed('${x.id}')">✏️ Tahrirlash</button></div>`:''}</div>`).join('')+`<div class="mut" style="padding:0 4px 8px">Zot ko'rsatkichlari taxminiy. Hisori va Edilbay bo'yicha ochiq manbalardan olingan, Arashan bo'yicha fermer ma'lumoti keltirilgan, Avg'on bo'yicha ishonchli raqam topilmadi. Fermangizdagi haqiqiy vaznni tortib, guruhga kiriting.</div>`;
+ if(ISUB==='help')b=`<div class="card"><div class="row sp"><h3 style="margin:0">Qanday ishlaydi</h3><button class="btn sm s" style="flex:0 0 auto" onclick="say(this)">🔊</button></div><ol style="padding-left:20px;margin:8px 0 0"><li style="margin:6px 0;line-height:1.5">Podi bo'limida + Qo'y qo'shish ni bosing. Zot, toifa, soni, qachon kelgani va narxini yozing.</li><li style="margin:6px 0;line-height:1.5">Kunlik bo'limida har kuni qaysi guruhga nima berilganini yozing. Oldingi kundagidek hammasiga yozish tugmasi ishni tezlashtiradi.</li><li style="margin:6px 0;line-height:1.5">Veterinar, boshqa xarajat va sotuvni ham Kunlik bo'limida yozasiz.</li><li style="margin:6px 0;line-height:1.5">Hisobot bo'limida davrni tanlang. Foyda, xarajat va o'rtacha kunlik, oylik, yillik raqamlar chiqadi. Rasm yoki Excel qilib yuborish mumkin.</li><li style="margin:6px 0;line-height:1.5">Eski yozuvlaringiz Excelda bo'lsa, Kunlik bo'limidagi shablonni to'ldirib, hammasini bir martada yuklang.</li><li style="margin:6px 0;line-height:1.5">Telefon almashtirsangiz yoki o'chirib qayta o'rnatsangiz, ma'lumot yo'qolmasligi uchun Bosh sahifada Saqlab olish bilan nusxa oling, keyin Qaytarish ni bosing.</li><li style="margin:6px 0;line-height:1.5">Tilni Bosh sahifadagi Til / Язык tugmasi bilan tanlang.</li><li style="margin:6px 0;line-height:1.5">Ovoz belgisini bossangiz, matn ovoz bilan o'qiladi.</li></ol></div>`;
+ else if(ISUB==='breed')b=`<div class="card"><button class="btn w" onclick="editBreed()">+ Yangi zot qo'shish</button></div>`+allBreeds().map(x=>`<div class="card"><h3>${x.n}</h3><div class="mut">${x.t}</div><div class="k"><span>Vazni</span><b style="max-width:62%">${x.w}</b></div><div class="k"><span>Qo'zilash (taxminan)</span><b>${x.lp}%</b></div>${x.note?`<p style="font-size:13px;line-height:1.5;margin:6px 0 0">${x.note}</p>`:''}${x.custom?`<div style="margin-top:8px"><button class="btn s sm" onclick="editBreed('${x.id}')">✏️ Tahrirlash</button></div>`:''}</div>`).join('')+`<div class="mut" style="padding:0 4px 8px">Zot ko'rsatkichlari taxminiy. Hisori va Edilbay bo'yicha ochiq manbalardan olingan, Arashan bo'yicha fermer ma'lumoti keltirilgan, Avg'on bo'yicha ishonchli raqam topilmadi. Fermangizdagi haqiqiy vaznni tortib, guruhga kiriting.</div>`;
  else if(ISUB==='dis'){const q=MFILTER.toLowerCase();b=`<div class="card" style="padding:10px"><input id="srch" placeholder="Qidirish: emizmasa, aylanma, shishish..." value="${esc(MFILTER)}" oninput="MFILTER=this.value;renderDis()"></div><div id="dis">${disHtml()}</div>`}
- else if(ISUB==='tips')b=TIPS.map((t,i)=>`<div class="card"><div class="tip">${i+1}. ${t}</div></div>`).join('');
+ else if(ISUB==='tips')b=TIPS.map((t,i)=>`<div class="card"><div class="tip">${i+1}. ${t}</div><div style="margin-top:6px"><button class="btn sm s" onclick="say(this)">🔊</button></div></div>`).join('');
  else if(ISUB==='farms')b=vFarms();
  else b=normHtml();
  return `<div class="chips">${subs.map(s=>`<div class="chip ${ISUB===s[0]?'on':''}" onclick="ISUB='${s[0]}';render()">${s[1]}</div>`).join('')}</div>${b}`;
 }
 function disHtml(){const q=MFILTER.toLowerCase();const L=DISEASES.filter(d=>!q||(d.n+d.s+d.d).toLowerCase().includes(q));
- return `<div class="card">${L.map(d=>`<details><summary>${d.n}</summary><p><b>Belgilari:</b> ${d.s}</p><p><b>Nima qilish:</b> ${d.d}</p><p><b>Oldini olish:</b> ${d.o}</p></details>`).join('')||'<div class="mut">Topilmadi</div>'}<div class="mut" style="margin-top:8px">Bu umumiy ma'lumot. Tashxis va dori tanlashni veterinarga qoldiring.</div></div>`}
+ return `<div class="card">${L.map(d=>`<details><summary>${d.n}</summary><p><button class="btn sm s" onclick="say(this)">🔊</button></p><p><b>Belgilari:</b> ${d.s}</p><p><b>Nima qilish:</b> ${d.d}</p><p><b>Oldini olish:</b> ${d.o}</p></details>`).join('')||'<div class="mut">Topilmadi</div>'}<div class="mut" style="margin-top:8px">Bu umumiy ma'lumot. Tashxis va dori tanlashni veterinarga qoldiring.</div></div>`}
 function renderDis(){$('dis').innerHTML=disHtml()}
 function normHtml(){
  const rows=[['Bo\'sh ona qo\'y (saqlash)',1.7,52.3,7.5],['Erta bo\'g\'oz',2.0,55,8],['Kech bo\'g\'oz, bitta qo\'zi',2.57,57,8.6],['Kech bo\'g\'oz, egizak',2.6,66.3,10.5],['Emizuvchi, bitta qo\'zi',2.8,58,11.6],['Emizuvchi, egizak',2.83,66.1,15.5],['Qo\'chqor',2.3,58,10],['Sut ichayotgan qo\'zi (yem)',3.0,75,18],['O\'sayotgan qo\'zi',4.0,70,15],['Semirtirish',4.0,70,13]];
