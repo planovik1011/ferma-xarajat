@@ -672,14 +672,15 @@ let ISUB='help';
 /* ===== OVOZ ===== */
 function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[],want={uz:['uz','tr'],ru:['ru'],kk:['kk','ru'],tg:['tg','ru'],ky:['ky','ru']}[LANG]||['ru'];for(const l of want){const v=vs.find(x=>(x.lang||'').toLowerCase().replace('_','-').startsWith(l));if(v)return v}return null}
 function say(btn){if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){alert("Bu brauzer ovozli o'qishni qo'llamaydi");return}
- const ss=speechSynthesis;if(ss.speaking){ss.cancel();if(btn.dataset.on){btn.dataset.on='';btn.textContent='🔊';return}}
- document.querySelectorAll('[data-on]').forEach(b=>{b.dataset.on='';b.textContent='🔊'});
+ const ss=speechSynthesis;if(btn.dataset.on){ss.cancel();btn.dataset.on='';btn.textContent='🔊';return}
+ ss.cancel();document.querySelectorAll('[data-on]').forEach(b=>{b.dataset.on='';b.textContent='🔊'});
  const n=btn.closest('details')||btn.closest('.card');if(!n)return;const c=n.cloneNode(true);c.querySelectorAll('button').forEach(x=>x.remove());
  const txt=(c.textContent||'').replace(/\s+/g,' ').trim();if(!txt)return;
- const v=pickVoice();if(!v&&!ss.getVoices().length){/* iOS ba'zan ovozlarni kech yuklaydi */}
- const parts=txt.match(/[^.!?]+[.!?]*/g)||[txt],q=[];let cur='';parts.forEach(p=>{if((cur+p).length>200){if(cur)q.push(cur);cur=p}else cur+=p});if(cur)q.push(cur);
- btn.dataset.on='1';btn.textContent='⏹';
- q.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t.trim());if(v){u.voice=v;u.lang=v.lang}else u.lang={uz:'uz-UZ',ru:'ru-RU',kk:'kk-KZ',tg:'tg-TJ',ky:'ky-KG'}[LANG]||'ru-RU';u.rate=.95;if(i===q.length-1){u.onend=u.onerror=()=>{btn.dataset.on='';btn.textContent='🔊'}}ss.speak(u)})}
+ const v=pickVoice(),FB={uz:'tr-TR',ru:'ru-RU',kk:'ru-RU',tg:'ru-RU',ky:'ru-RU'}[LANG]||'ru-RU';
+ const parts=txt.match(/[^.!?]+[.!?]*/g)||[txt],q=[];let cur='';parts.forEach(p=>{if((cur+p).length>180){if(cur)q.push(cur);cur=p}else cur+=p});if(cur)q.push(cur);
+ btn.dataset.on='1';btn.textContent='⏹';let started=false;const fin=()=>{btn.dataset.on='';btn.textContent='🔊'};
+ setTimeout(()=>{q.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t.trim());if(v){u.voice=v;u.lang=v.lang}else u.lang=FB;u.rate=.95;u.volume=1;u.onstart=()=>{started=true};if(i===q.length-1){u.onend=fin}u.onerror=e=>{if(e&&(e.error==='canceled'||e.error==='interrupted'))return;fin()};ss.speak(u)});
+  setTimeout(()=>{if(!started&&btn.dataset.on){ss.cancel();fin();alert("Ovoz chiqmadi. Telefon ovozini oching va ovozsiz rejimni (yon tugma) o'chiring. Sozlamalar, Maxsus imkoniyatlar, Ovozli kontent, Ovozlar bo'limida kerakli tilni qo'shing")}},2500)},120)}
 if('speechSynthesis' in window)try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
 
 
